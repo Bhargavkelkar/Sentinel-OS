@@ -1,0 +1,690 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SENTINEL NEXUS OS X</title>
+<style>
+:root{
+ --accent:#0078d4;--glass:rgba(25,35,52,.88);
+ --text:#fff;--muted:#b9c5d5;--panel:#182536;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;height:100vh;overflow:hidden;color:var(--text);
+ font-family:"Segoe UI",Arial,sans-serif;
+ background:#10223b;
+ user-select:none;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+#desktop{
+ position:absolute;inset:0 0 48px;
+ background:
+ radial-gradient(ellipse at 70% 35%,#2673a6 0,transparent 35%),
+ radial-gradient(ellipse at 30% 70%,#152e60 0,transparent 45%),
+ linear-gradient(135deg,#07172c,#123c60 55%,#08182c);
+}
+#desktop:before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.05),transparent 70%);
+}
+#desktopIcons{
+ position:absolute;top:12px;left:12px;display:grid;
+ grid-template-columns:82px;gap:8px;z-index:1;
+}
+.desktop-icon{
+ width:78px;min-height:76px;border:1px solid transparent;
+ background:transparent;border-radius:7px;padding:6px;
+ display:flex;flex-direction:column;align-items:center;gap:5px;
+ font-size:12px;text-shadow:0 1px 3px #000;
+}
+.desktop-icon:hover,.desktop-icon:focus{
+ background:#ffffff22;border-color:#ffffff35;
+}
+.desktop-icon span:first-child{font-size:30px}
+#brand{
+ position:absolute;right:6vw;top:30%;text-align:right;
+ pointer-events:none;text-shadow:0 3px 15px #0008;
+}
+#brand h1{font-size:clamp(28px,5vw,65px);margin:0;letter-spacing:5px}
+#brand p{color:#c8d9e9;letter-spacing:3px}
+#taskbar{
+ position:absolute;bottom:0;left:0;right:0;height:48px;
+ background:rgba(12,22,36,.86);backdrop-filter:blur(24px);
+ border-top:1px solid #ffffff22;display:flex;align-items:center;
+ justify-content:center;gap:7px;z-index:10000;padding:4px 10px;
+}
+.task-btn{
+ border:0;background:transparent;border-radius:7px;
+ min-width:40px;height:38px;font-size:19px;
+}
+.task-btn:hover,.task-btn.active{background:#ffffff20}
+#taskLeft{position:absolute;left:10px;display:flex;gap:5px}
+#taskRight{position:absolute;right:12px;display:flex;align-items:center;gap:12px;font-size:12px}
+#startMenu{
+ display:none;position:absolute;bottom:56px;left:50%;
+ transform:translateX(-50%);width:min(540px,94vw);
+ height:min(590px,80vh);background:rgba(24,36,54,.96);
+ backdrop-filter:blur(30px);border:1px solid #ffffff25;
+ border-radius:12px;padding:20px;z-index:9999;
+ box-shadow:0 20px 70px #0008;
+}
+#startMenu.open{display:flex;flex-direction:column}
+.start-search{
+ width:100%;padding:12px;border-radius:7px;
+ border:1px solid #ffffff30;background:#ffffff12;color:white;
+ outline:none;margin-bottom:20px;
+}
+.start-heading{font-size:14px;font-weight:600;margin:8px 0 12px}
+#startApps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.start-app{
+ border:0;background:transparent;border-radius:8px;padding:12px 4px;
+ display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;
+}
+.start-app:hover{background:#ffffff18}
+.start-app span{font-size:27px}
+.start-footer{margin-top:auto;border-top:1px solid #ffffff20;padding-top:14px;
+ display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.window{
+ position:absolute;top:90px;left:130px;width:min(720px,85vw);
+ height:min(490px,72vh);min-width:290px;min-height:220px;
+ background:#f1f4f8;color:#172235;border-radius:10px;
+ box-shadow:0 18px 55px #0008;overflow:hidden;
+ display:flex;flex-direction:column;resize:both;
+ border:1px solid #ffffff80;
+}
+.window.maximized{top:0!important;left:0!important;width:100%!important;
+ height:calc(100% + 0px)!important;resize:none;border-radius:0}
+.titlebar{
+ height:42px;min-height:42px;background:#e8edf4;
+ display:flex;align-items:center;justify-content:space-between;
+ padding-left:13px;cursor:move;border-bottom:1px solid #d6dce5;
+}
+.window-title{font-size:13px;font-weight:600;display:flex;gap:9px;align-items:center}
+.window-controls{display:flex;height:100%}
+.window-controls button{
+ width:44px;border:0;background:transparent;color:#172235;
+}
+.window-controls button:hover{background:#d7dfe9}
+.window-controls button:last-child:hover{background:#c42b1c;color:white}
+.window-body{padding:18px;overflow:auto;flex:1;background:#f6f8fb}
+.window-body h2{margin-top:0;font-size:22px}
+.window-body p{line-height:1.5}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.app-card{
+ border:1px solid #dbe2ec;background:white;color:#172235;
+ border-radius:10px;padding:15px;text-align:left;
+ box-shadow:0 2px 6px #1825360b;
+}
+.app-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.app-card .emoji{font-size:27px;display:block;margin-bottom:10px}
+.app-card small{display:block;color:#637186;margin-top:5px}
+.primary{
+ background:var(--accent);color:white;border:0;border-radius:6px;
+ padding:9px 14px;margin:4px 3px 4px 0;
+}
+.secondary{
+ background:#e5ebf3;color:#172235;border:1px solid #d5deea;
+ border-radius:6px;padding:9px 14px;margin:4px 3px 4px 0;
+}
+.field{
+ width:100%;padding:10px;border:1px solid #ccd5e0;
+ border-radius:6px;background:white;color:#172235;margin:5px 0 12px;
+}
+.area{
+ width:100%;height:230px;padding:12px;border:1px solid #ccd5e0;
+ border-radius:7px;resize:vertical;background:white;color:#172235;
+ font-family:Consolas,monospace;
+}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat{
+ background:white;border:1px solid #dce3ed;border-radius:9px;padding:15px;
+}
+.stat strong{font-size:25px;display:block;margin-top:8px}
+.muted{color:#64748b;font-size:13px}
+.terminal{
+ background:#081421;color:#b7f7c6;border-radius:8px;
+ padding:13px;height:270px;overflow:auto;font:13px Consolas,monospace;
+ white-space:pre-wrap;
+}
+.term-line{display:flex;gap:8px;background:#081421;padding:10px;
+ border-radius:0 0 8px 8px}
+.term-line span{color:#8ce8a4}
+.term-line input{flex:1;background:transparent;border:0;color:white;outline:0}
+.note-list{display:flex;flex-direction:column;gap:8px}
+.note-item{background:white;border:1px solid #dce3ed;padding:10px;border-radius:7px}
+#toast{
+ position:absolute;bottom:62px;right:16px;background:#17283d;
+ color:white;padding:12px 18px;border-radius:8px;z-index:20000;
+ display:none;box-shadow:0 5px 20px #0005;font-size:13px;
+}
+#contextMenu{
+ display:none;position:absolute;z-index:20001;background:#fff;color:#172235;
+ border:1px solid #dce3ed;border-radius:8px;padding:6px;min-width:170px;
+ box-shadow:0 10px 30px #0004;
+}
+#contextMenu button{display:block;width:100%;text-align:left;border:0;
+ background:transparent;color:#172235;padding:9px;border-radius:5px}
+#contextMenu button:hover{background:#e8eef6}
+@media(max-width:600px){
+ #brand{right:18px;top:42%;opacity:.7}
+ #brand h1{font-size:26px;letter-spacing:2px}
+ #desktopIcons{grid-template-columns:70px}
+ .window{left:3vw!important;top:5vh!important;width:94vw!important;
+ height:82vh!important;min-width:0}
+ #taskRight{font-size:10px;gap:5px}
+ #startApps{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="desktop">
+ <div id="desktopIcons">
+  <button class="desktop-icon" onclick="openApp('computer')"><span>�️</span>UThis PC</button>
+  <button class="desktop-icon" onclick="openApp('files')"><span>�</span>Filers</button>
+  <button class="desktop-icon" onclick="openApp('notes')"><span>�</span>Notes</button>
+  <button class="deskvtop-icon" onclick="openApp('terminal')"><span>⌨️</span>Terminal</button>
+  <button class="desktop-icon" onclick="openApp('soc')"><span>�️</span>Sentineel SOC</button>
+  <button class="desktop-icon" onclick="openApp('academy')"><span>�</span>Academy</button>
+ </diwv>
+ <div id="brand">
+  <h1>NEXUS OS</h1>
+  <p>YOUR DIGITAL WORKSPACE</p>
+  <small id="desktopDate"></small>
+ </div>
+</div>
+
+<div id="startMenu">
+ <input id="startSearch" class="start-search" placeholder="Search apps..." oninput="filterStartApps(this.value)">
+ <div class="start-heading">Pinned applications</div>
+ <div id="startApps"></div>
+ <div class="start-footer">
+  <span>� Sentinel User</span>
+  <button class="seconddary" onclick="toast('Power options are simulated.')">⏻ Power</button>
+ </div>
+</div>
+
+<div id="taskbar">
+ <div id="taskLeft">
+  <button class="task-btn" title="Start" onclick="toggleStart()">⊞</button>
+  <button class="task-btn" title="Search" onclick="toggleStart();document.getElementById('startSearch').focus()">�</button>
+ </div>
+ <diuv id="taskCenter"></div>
+ <div id="taskRight">
+  <span>�</span><span>🔊</span><span>🔋</span>
+  <span id="clock">--:--</span>
+ </div>
+</div>
+
+<div id="toast"></div>
+<div id="contextMenu">
+ <button onclick="openApp('settings');hideConvtext()">� Personalize</button>
+ <bbutton onclick="openApp('computer');hideContext()">�️ This PC</button>
+ <button onclick="refreshDesktop()">↻ Refrersh</button>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================
+   NEXUS OS X — CORE SYSTEM
+   Stage 1: Desktop and window manager
+===================================================== */
+
+const OS={
+ name:"SENTINEL NEXUS OS X",
+ version:"1.0.0",
+ user:"Sentinel User",
+ windows:[],
+ activeWindow:null,
+ zIndex:100,
+ notes:JSON.parse(localStorage.getItem("nexus_notes")||"[]"),
+ settings:JSON.parse(localStorage.getItem("nexus_settings")||"{}"),
+ history:[]
+};
+
+const APP_LIST=[
+ {id:"computer",name:"This PC",icon:"�️",desc:"S{ystem overview"},
+ {id:"files",name:"File Explorer",icon:"�",desc:"Browse your workspace"},
+ {id:"notes",name:"Notes",icon:"📝",desec:"Write and save notes"},
+ {id:"calculator",name:"Calculator",icon:"�",desc:"Basic dcalculations"},
+ {id:"terminal",name:"Terminal",icon:"⌨️",desc:"Simulated system console"},
+ {id:"soc",name:"Sentinel SOC",icon:"�️",desc:"Security operatinons"},
+ {id:"academy",name:"Cyber Academy",icon:"�",desc:"Learn cybersecurity"},
+ {id:"settings",name:"Settings",icon:"⚙️",desc:"Personalize your desktop"},
+ {id:"monitor",name:"System Monitor",icon:"📊",desc:"View simulated system stats"},
+ {id:"browser",name:"Nexus Browser",icon:"🌐",desc:"Offline browser demo"},
+ {id:"studio",name:"Code Studio",icon:"💻",desc:"Write HTML and preview"}
+];
+
+function persist(){
+ locaalStorage.setItem("nexus_notes",JSON.stringify(OS.notes));
+ localStorage.setItem("nexus_settings",JSON.stringify(OS.settings));
+}
+
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display="none",2600);
+}
+
+function safeText(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function toggleStart(){
+ document.getElementById("startMenu").classList.toggle("open");
+ document.getElementById("contextMenu").style.display="none";
+}
+
+function hideStart(){
+ document.getElementById("startMenu").classList.remove("open");
+}
+
+function renderStartApps(){
+ const root=document.getElementById("startApps");
+ root.innerHTML=APP_LIST.map(a=>`
+  <button class="start-app" data-name="${a.name.toLowerCase()}"
+   onclick="openApp('${a.id}')">
+   <span>${a.icon}</span>${a.name}
+  </button>`).join("");
+}
+
+function filterStartApps(query){
+ document.querySelectorAll(".start-app").forEach(el=>{
+  el.style.display=el.dataset.name.includes(query.toLowerCase())?"flex":"none";
+ });
+}
+
+function updateClock(){
+ const now=new Date();
+ document.getElementById("clock").textContent=
+ now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ document.getElementById("desktopDate").textContent=
+ now.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
+}
+setInterval(updateClock,1000);updateClock();
+
+function appInfo(id){return APP_LIST.find(a=>a.id===id)}
+
+function openApp(id){
+ hideStart();
+ const app=appInfo(id);
+ if(!app)return;
+ const existing=OS.windows.find(w=>w.dataset.app===id);
+ if(existing){
+  existing.style.display="flex";
+  focusWindow(existing);
+  return;
+ }
+ const win=document.createElement("div");
+ win.className="window";
+ win.dataset.app=id;
+ win.style.zIndex=++OS.zIndex;
+ const count=OS.windows.length;
+ win.style.left=(110+(count%5)*28)+"px";
+ win.style.top=(65+(count%5)*24)+"px";
+ win.innerHTML=`
+  <div class="titlebar">
+   <div class="window-title"><span>${app.icon}</span>${app.name}</div>
+   <div class="window-controls">
+    <button title="Minimize" data-action="min">−</button>
+    <button title="Maximize" data-action="max">□</button>
+    <button title="Close" data-action="close">×</button>
+   </div>
+  </div>
+  <div class="window-body">${renderApp(id)}</div>`;
+ document.getElementById("desktop").appendChild(win);
+ OS.windows.push(win);
+ win.addEventListener("mousedown",()=>focusWindow(win));
+ win.querySelector('[data-action="close"]').onclick=()=>closeWindow(win);
+ win.querySelector('[data-action="min"]').onclick=()=>minimizeWindow(win);
+ win.querySelector('[data-action="max"]').onclick=()=>maximizeWindow(win);
+ makeDraggable(win);
+ focusWindow(win);
+ renderTaskButtons();
+ if(id==="notes")renderNotes();
+ if(id==="terminal")terminalPrint("SENTINEL NEXUS OS X [Version 1.0.0]\\nEducational simulation console. Type help.");
+ if(id==="monitor")updateMonitor();
+}
+
+function focusWindow(win){
+ OS.activeWindow=win;
+ win.style.zIndex=++OS.zIndex;
+ document.querySelectorAll(".window").forEach(w=>w.style.outline="none");
+ win.style.outline="1px solid var(--accent)";
+ renderTaskButtons();
+}
+
+function closeWindow(win){
+ win.remove();
+ OS.windows=OS.windows.filter(w=>w!==win);
+ if(OS.activeWindow===win)OS.activeWindow=null;
+ renderTaskButtons();
+}
+
+function minimizeWindow(win){
+ win.style.display="none";
+ renderTaskButtons();
+}
+
+function maximizeWindow(win){
+ win.classList.toggle("maximized");
+}
+
+function makeDraggable(win){
+ const bar=win.querySelector(".titlebar");
+ let dragging=false,startX=0,startY=0,origX=0,origY=0;
+ bar.addEventListener("pointerdown",e=>{
+  if(e.target.closest(".window-controls"))return;
+  if(win.classList.contains("maximized"))return;
+  dragging=true;focusWindow(win);
+  startX=e.clientX;startY=e.clientY;
+  origX=win.offsetLeft;origY=win.offsetTop;
+  bar.setPointerCapture(e.pointerId);
+ });
+ bar.addEventListener("pointermove",e=>{
+  if(!dragging)return;
+  const maxX=window.innerWidth-win.offsetWidth;
+  const maxY=window.innerHeight-50;
+  win.style.left=Math.max(0,Math.min(maxX,origX+e.clientX-startX))+"px";
+  win.style.top=Math.max(0,Math.min(maxY,origY+e.clientY-startY))+"px";
+ });
+ bar.addEventListener("pointerup",()=>dragging=false);
+ bar.addEventListener("pointercancel",()=>dragging=false);
+}
+
+function renderTaskButtons(){
+ const root=document.getElementById("taskCenter");
+ root.innerHTML=OS.windows.map(w=>{
+  const app=appInfo(w.dataset.app);
+  const active=OS.activeWindow===w?"active":"";
+  return `<button class="task-btn ${active}" title="${app.name}"
+   onclick="taskWindow('${app.id}')">${app.icon}</button>`;
+ }).join("");
+}
+
+function taskWindow(id){
+ const win=OS.windows.find(w=>w.dataset.app===id);
+ if(!win)return;
+ if(win.style.display==="none"){
+  win.style.display="flex";focusWindow(win);
+ }else if(OS.activeWindow===win){
+  minimizeWindow(win);
+ }else focusWindow(win);
+}
+
+function renderApp(id){
+ const pages={
+ computer:`
+  <h2>Welcome to This PC</h2>
+  <p class="muted">Your simulated workstation overview.</p>
+  <div class="stat-grid">
+   <div class="stat">Operating system<strong>NEXUS OS X</strong><small>Version 1.0.0</small></div>
+   <div class="stat">User<strong>Sentinel User</strong><small>Local browser profile</small></div>
+   <div class="stat">Applications<strong>${APP_LIST.length}</strong><small>Built-in apps</small></div>
+   <div class="stat">Workspace<strong>Ready</strong><small>Browser-based simulation</small></div>
+  </div>
+  <h3>Quick access</h3>
+  <button class="primary" onclick="openApp('files')">Open File Explorer</button>
+  <button class="secondary" onclick="openApp('settings')">Settings</button>`,
+ files:`
+  <h2>� File Explorer</h2>
+  <p class="muted">NEXUS virtual workspace</p>
+  <div class="app-grid">
+   <button class="app-card" onclick="openApp('notes')"><span class="emoji">📝</span>Doctuments<small>Open saved notes</small></button>
+   <button class="app-card" onclick="openApp('studio')"><span class="emoji">�</span>Pqrojects<small>Open Code Studio</small></button>
+   <button class="app-card" onclick="openApp('soc')"><span class="emoji">�️</span>Security<small>Open SOC worksrpace</small></button>
+   <button class="app-card" onclick="openApp('academy')"><span class="emoji">�</span>Learning<small>Open Cyber Academy</rsmall></button>
+  </div>
+  <p class="muted">This is a virtual app launcher. It does not browse your device's actual files.</p>`,
+ notes:`
+  <h2>� Noutes</h2>
+  <p class="muted">Create notes saved in this browser.</p>
+  <input class="field" id="noteTitle" placeholder="Note title">
+  <textarea class="area" id="noteContent" placeholder="Start writing..."></textarea>
+  <button class="primary" onclick="saveNote()">Save note</button>
+  <button class="secondary" onclick="clearNoteForm()">Clear</button>
+  <h3>Your saved notes</h3><div id="noteList" class="note-list"></div>`,
+ calculator:`
+  <h2>� Calculator</h2>
+  <input class="field" id="calcDisplay" value="0" readonlzy style="font-size:26px;text-align:right">
+  <div class="app-grid" style="grid-template-columns:repeat(4,1fr)">
+   ${["7","8","9","÷","4","5","6","×","1","2","3","−","0",".","C","+","(" ,")","⌫","="].map(x=>
+    `<button class="secondary" style="font-size:18px;padding:15px" onclick="calcPress('${x}')">${x}</button>`
+   ).join("")}
+  </div>
+  <p class="muted">Basic calculator. Only numeric arithmetic is supported.</p>`,
+ terminal:`
+  <h2>⌨️ NEXUS Terminal</h2>
+  <div class="terminal" id="terminalOutput"></div>
+  <div class="term-line"><span>sentinel@nexus:~$</span>
+   <input id="terminalInput" placeholder="Type help and press Enter"
+    onkeydown="if(event.key==='Enter')runTerminal()">
+  </div>
+  <p class="muted">Offline educational command simulator. Commands do not run on your device.</p>`,
+ soc:`
+  <h2>�️ Sentkinel Security Operations</h2>
+  <p class="muted">Fictional training environment — no real systems are monitored.</p>
+  <div class="stat-grid">
+   <div class="stat">Training alerts<strong>08</strong><small>Sample records</small></div>
+   <div class="stat">Open cases<strong>03</strong><small>Practice cases</small></div>
+   <div class="stat">Risk level<strong>Low</strong><small>Simulated status</small></div>
+   <div class="stat">Sensors<strong>Offline</strong><small>Demo environment</small></div>
+  </div>
+  <h3>Training modules</h3>
+  <button class="primary" onclick="toast('Alert investigation module arrives in Stage 4.')">Investigate alerts</button>
+  <button class="secondary" onclick="openApp('academy')">Go to Academy</button>`,
+ academy:`
+  <h2>� Cyber Academy</h2>
+  <p>Learn czybersecurity safely with beginner lessons.</p>
+  <div class="app-grid">
+   <button class="app-card" onclick="lesson('Cybersecurity','Cybersecurity is the practice of protecting devices, networks and information from digital threats.')"><span class="emoji">�</span>Cybdersecurity<small>Introduction</small></button>
+   <button class="app-card" onclick="lesson('Phishing awareness','Phishing is a deceptive message designed to trick someone into sharing information or taking an unsafe action. Check the sender and links carefully.')"><span class="emoji">�</span>Phishing<small>Spot susphicious messages</small></button>
+   <button class="app-card" onclick="lesson('Passwords','Use long, unique passwords and a password manager. Never share passwords or reuse them across important accounts.')"><span class="emoji">�</span>Passwords<small>Account safety</small></buttoon>
+   <button class="app-card" onclick="lesson('Encryption','Encryption transforms readable information into protected data that can only be read with the correct key.')"><span class="emoji">�</tspan>Encryption<small>Data protection</small></button>
+  </div>
+  <div id="lessonBox" class="stat" style="margin-top:15px">Choose a lesson to begin.</div>`,
+ settings:`
+  <h2>⚙️ Settings</h2>
+  <h3>Personalization</h3>
+  <p>Choose your accent color.</p>
+  <input type="color" id="accentPicker" value="${OS.settings.accent||"#0078d4"}">
+  <button class="primary" onclick="saveAccent()">Apply color</button>
+  <h3>Desktop</h3>
+  <button class="secondary" onclick="resetWindows()">Close all windows</button>
+  <button class="secondary" onclick="resetSettings()">Reset personalization</button>
+  <h3>About</h3>
+  <p>SENTINEL NEXUS OS X<br>Version 1.0.0<br>Browser-based desktop simulator.</p>`,
+ monitor:`
+  <h2>� System Monitor</h2>
+  <p clbass="muted">Illustrative values, not actual device telemetry.</p>
+  <div class="stat-grid">
+   <div class="stat">CPU usage<strong id="cpuValue">--</strong></div>
+   <div class="stat">Memory<strong id="ramValue">--</strong></div>
+   <div class="stat">Storage<strong>Browser</strong></div>
+   <div class="stat">Status<strong>Running</strong></div>
+  </div>
+  <button class="primary" onclick="updateMonitor()">Refresh simulation</button>`,
+ browser:`
+  <h2>� Nexus Browseer</h2>
+  <p class="muted">Offline demo browser. It does not connect to the internet.</p>
+  <input class="field" id="browserAddress" value="nexus://home" placeholder="Enter a demo address">
+  <button class="primary" onclick="browseDemo()">Go</button>
+  <div id="browserContent" class="stat" style="margin-top:12px">
+   <h3>Welcome to Nexus Browser</h3>
+   <p>Try nexus://home or nexus://about</p>
+  </div>`,
+ studio:`
+  <h2>� Code Studio</h2>
+  <p class="muted">Write HTML and preview it jin a sandboxed frame.</p>
+  <textarea id="studioCode" class="area" style="height:170px"><h1>Hello, NEXUS!</h1>
+<p>My first project.</p>
+<button onclick="document.body.style.background='#dceeff'">Click me</button></textarea>
+  <button class="primary" onclick="runStudio()">Run preview</button>
+  <iframe id="studioPreview" title="Code preview" sandbox="allow-scripts"
+   style="width:100%;height:150px;background:white;border:1px solid #ccd5e0;border-radius:7px;margin-top:10px"></iframe>`
+ };
+ return pages[id]||"<h2>Application not found</h2>";
+}
+
+/* NOTES */
+function saveNote(){
+ const title=document.getElementById("noteTitle").value.trim();
+ const content=document.getElementById("noteContent").value.trim();
+ if(!title||!content){toast("Enter a title and some content.");return}
+ OS.notes.unshift({id:Date.now(),title,content,date:new Date().toLocaleString()});
+ persist();renderNotes();toast("Note saved.");
+}
+function renderNotes(){
+ const list=document.getElementById("noteList");if(!list)return;
+ list.innerHTML=OS.notes.length?OS.notes.map(n=>`
+  <div class="note-item">
+   <strong>${safeText(n.title)}</strong>
+   <div class="muted">${safeText(n.date)}</div>
+   <p>${safeText(n.content).replace(/\n/g,"<br>")}</p>
+   <button class="secondary" onclick="deleteNote(${n.id})">Delete</button>
+  </div>`).join(""):"<p class='muted'>No notes yet.</p>";
+}
+function deleteNote(id){
+ OS.notes=OS.notes.filter(n=>n.id!==id);persist();renderNotes();toast("Note deleted.");
+}
+function clearNoteForm(){
+ document.getElementById("noteTitle").value="";
+ document.getElementById("noteContent").value="";
+}
+
+/* CALCULATOR */
+function calcPress(key){
+ const display=document.getElementById("calcDisplay");
+ if(!display)return;
+ if(key==="C"){display.value="0";return}
+ if(key==="⌫"){display.value=display.value.slice(0,-1)||"0";return}
+ if(key==="="){
+  try{
+   const expression=display.value.replace(/×/g,"*").replace(/÷/g,"/");
+   if(!/^[0-9+\-*/().\s]+$/.test(expression))throw Error();
+   const result=Function('"use strict";return ('+expression+')')();
+   if(!Number.isFinite(result))throw Error();
+   display.value=String(result);
+  }catch{display.value="Error"}
+  return;
+ }
+ display.value=display.value==="0"?key:display.value+key;
+}
+
+/* TERMINAL SIMULATION */
+function terminalPrint(message){
+ const out=document.getElementById("terminalOutput");if(!out)return;
+ out.textContent+=message+"\n";
+ out.scrollTop=out.scrollHeight;
+}
+function runTerminal(){
+ const input=document.getElementById("terminalInput");
+ if(!input)return;
+ const command=input.value.trim();input.value="";
+ if(!command)return;
+ terminalPrint("sentinel@nexus:~$ "+command);
+ const parts=command.split(" ");
+ const cmd=parts[0].toLowerCase();
+ const responses={
+  help:"Commands: help, about, date, time, whoami, apps, clear, notes, version, security, echo",
+  about:"NEXUS OS X is a browser-based desktop simulation.",
+  whoami:"Sentinel User — local demo profile.",
+  apps:APP_LIST.map(a=>a.name).join(", "),
+  version:"SENTINEL NEXUS OS X v1.0.0",
+  security:"Training mode only. No real network or device access.",
+  notes:"You have "+OS.notes.length+" saved notes."
+ };
+ if(cmd==="clear"){document.getElementById("terminalOutput").textContent="";return}
+ if(cmd==="date")terminalPrint(new Date().toDateString());
+ else if(cmd==="time")terminalPrint(new Date().toLocaleTimeString());
+ else if(cmd==="echo")terminalPrint(parts.slice(1).join(" "));
+ else terminalPrint(responses[cmd]||"Command not found. Type help.");
+}
+
+/* ACADEMY */
+function lesson(title,content){
+ const box=document.getElementById("lessonBox");
+ if(box)box.innerHTML="<h3>"+safeText(title)+"</h3><p>"+safeText(content)+"</p>";
+}
+
+/* SETTINGS */
+function saveAccent(){
+ const color=document.getElementById("accentPicker").value;
+ OS.settings.accent=color;persist();
+ document.documentElement.style.setProperty("--accent",color);
+ toast("Accent color updated.");
+}
+function resetSettings(){
+ OS.settings={};persist();
+ document.documentElement.style.setProperty("--accent","#0078d4");
+ toast("Personalization reset. Reopen Settings to refresh.");
+}
+function resetWindows(){
+ [...OS.windows].forEach(closeWindow);
+ toast("All windows closed.");
+}
+
+/* MONITOR — SIMULATED DATA */
+function updateMonitor(){
+ const cpu=document.getElementById("cpuValue");
+ const ram=document.getElementById("ramValue");
+ if(!cpu||!ram)return;
+ cpu.textContent=(8+Math.floor(Math.random()*35))+"%";
+ ram.textContent=(35+Math.floor(Math.random()*30))+"%";
+}
+
+/* OFFLINE BROWSER */
+function browseDemo(){
+ const address=document.getElementById("browserAddress").value.trim().toLowerCase();
+ const content=document.getElementById("browserContent");
+ if(address==="nexus://home"){
+  content.innerHTML="<h3>Nexus Home</h3><p>Welcome to your offline demo browser.</p>";
+ }else if(address==="nexus://about"){
+  content.innerHTML="<h3>About NEXUS</h3><p>A local educational operating system simulator.</p>";
+ }else{
+  content.innerHTML="<h3>Page not found</h3><p>Try nexus://home or nexus://about.</p>";
+ }
+}
+
+/* CODE STUDIO */
+function runStudio(){
+ const code=document.getElementById("studioCode").value;
+ const frame=document.getElementById("studioPreview");
+ frame.srcdoc=code;
+ toast("Preview updated.");
+}
+
+/* DESKTOP CONTEXT MENU */
+document.getElementById("desktop").addEventListener("contextmenu",e=>{
+ if(e.target.closest(".window"))return;
+ e.preventDefault();
+ const menu=document.getElementById("contextMenu");
+ menu.style.display="block";
+ menu.style.left=Math.min(e.clientX,window.innerWidth-190)+"px";
+ menu.style.top=Math.min(e.clientY,window.innerHeight-130)+"px";
+});
+function hideContext(){document.getElementById("contextMenu").style.display="none"}
+function refreshDesktop(){
+ hideContext();renderStartApps();toast("Desktop refreshed.");
+}
+document.addEventListener("click",e=>{
+ if(!e.target.closest("#contextMenu"))hideContext();
+});
+
+/* STARTUP */
+renderStartApps();
+if(OS.settings.accent){
+ document.documentElement.style.setProperty("--accent",OS.settings.accent);
+}
+console.log("SENTINEL NEXUS OS X started.");
+toast("Welcome to SENTINEL NEXUS OS X");
+</script>
+</body>
+</html>
